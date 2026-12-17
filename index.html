@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>にほんご すごろく</title>
+<meta name="claude:search" content="日本語初級クラス向けのデジタルすごろく。チームを登録し、サイコロを振ってマスに止まり、かんじ・ことば・かいわ・トークのカードの問題に答えてコインを集める。タイマーの有無と時間を選べて、使い方ページもある。黄色い盤面にカラフルなマスが並ぶ、教室で投影して遊ぶボードゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1d1931);--ink:light-dark(#1c1b29,#f4f1ff);--card:light-dark(#fff,#2a2545);--line:light-dark(#1c1b29,#0c0a1a);--mut:light-dark(#585468,#bcb5dc);--soft:light-dark(#fff4c8,#24203b);--k:#e63946;--w:#2a72de;--c:#16955a;--t:#f07800;--e:#7a4dff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","BIZ UDPGothic","Noto Sans JP",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:3px solid var(--line);border-radius:14px;background:var(--card);padding:6px 16px;font-weight:700;box-shadow:0 4px 0 var(--line);transition:transform .08s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button:focus-visible,input:focus-visible{outline:4px solid var(--w);outline-offset:2px}
+input{font-size:16px;min-height:44px;border:3px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--card);width:100%}
+h1,h2,h3{line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px) max(16px,3vw)}
+.hide{display:none!important}
+.box{background:var(--card);border:3px solid var(--line);border-radius:20px;box-shadow:0 6px 0 var(--line)}
+.prim{background:var(--ink);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#setup h1{font-size:clamp(36px,6vw,56px);font-weight:800}
+#setup .lead{font-size:18px;margin:6px 0 24px}
+.sgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+.sec{padding:20px}
+.sec h2{font-size:22px;margin-bottom:14px}
+.teams{display:grid;gap:14px}
+.team{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;padding:12px;border-radius:16px;background:var(--soft)}
+.team .tk{width:52px;height:52px}
+.team .f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.team .f input:first-child{grid-column:1/-1;font-weight:800}
+label.l{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-weight:700}
+.seg button{box-shadow:0 3px 0 var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#minIn{width:96px;text-align:center}
+.go{width:100%;font-size:24px;min-height:64px;margin-top:20px}
+</style>
+<section id="setup" class="wrap">
+  <h1>にほんご すごろく</h1>
+  <p class="lead">マスに とまったら カードの もんだいに こたえて、コインを あつめよう！</p>
+  <div class="sgrid">
+    <div class="box sec">
+      <h2>プレーヤー とうろく</h2>
+      <div class="row seg" role="group" aria-label="チームの かず">
+        <span>チームの かず</span>
+        <button data-act="nteams" data-n="2">2</button>
+        <button data-act="nteams" data-n="3">3</button>
+        <button data-act="nteams" data-n="4">4</button>
+      </div>
+      <label class="l">チームの なまえ と メンバー（メンバーは なくても OK）</label>
+      <div class="teams" id="teamForm"></div>
+      <div class="row" style="margin-top:14px;justify-content:flex-end"><button data-act="clearnames" style="font-size:15px">なまえを ぜんぶ けす</button></div>
+    </div>
+    <div>
+      <div class="box sec">
+        <h2>タイマー</h2>
+        <div class="row seg" role="group" aria-label="タイマー">
+          <button id="tOn" data-act="timer" data-v="1">つける</button>
+          <button id="tOff" data-act="timer" data-v="0">つけない</button>
+        </div>
+        <div id="minBox">
+          <label class="l" for="minIn">じかん（ふん）</label>
+          <div class="row seg" id="minChips"></div>
+          <div class="row" style="margin-top:10px"><input id="minIn" type="number" min="1" max="120" inputmode="numeric"><span>ふん</span></div>
+        </div>
+        <label class="l">じゅんばん</label>
+        <div class="row seg" role="group" aria-label="じゅんばん">
+          <button id="oReg" data-act="order" data-v="reg">とうろく じゅん</button>
+          <button id="oRnd" data-act="order" data-v="rnd">ランダム</button>
+        </div>
+      </div>
+      <button class="go prim" data-act="start">スタート</button>
+      <button class="go" style="font-size:18px;min-height:52px;margin-top:14px" data-act="tut">ルール せつめい を みてから スタート</button>
+      <button class="go" style="font-size:18px;min-height:52px;margin-top:14px" data-act="howto">つかいかた（せんせい むけ）</button>
+    </div>
+  </div>
+</section>
+
+<style>
+#howto h1{font-size:clamp(32px,5vw,48px);font-weight:800;margin-bottom:8px}
+#howto .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.hgrid .box{padding:20px 22px}
+.hgrid h2{font-size:22px;margin-bottom:12px}
+.hgrid ol,.hgrid ul{margin:0;padding-left:1.3em}
+.hgrid li{margin:6px 0}
+.rules{display:grid;gap:8px}
+.rules div{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:12px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--soft)}
+.rules b{font-size:22px;font-weight:800;text-align:center}
+.chip{display:inline-block;color:#fff;font-weight:800;border-radius:8px;padding:0 10px;margin-right:6px;border:2px solid var(--line)}
+.kids{grid-column:1/-1;background:var(--ink);color:var(--bg);font-size:clamp(18px,2.2vw,24px)}
+.kids h2{color:var(--bg)}
+</style>
+<section id="howto" class="wrap hide">
+  <div class="top">
+    <h1>つかいかた</h1>
+    <button class="prim" data-act="back">もどる</button>
+  </div>
+  <div class="hgrid">
+    <div class="box">
+      <h2>1. 始める前に</h2>
+      <ol>
+        <li>教室のスクリーンやテレビに画面を映します（右上の「ぜんがめん」で全画面にできます）。</li>
+        <li>チームの数を選び、チーム名とメンバーを入力します。前のクラスの名前は「なまえを ぜんぶ けす」で消せます（タイマーの設定はそのまま）。メンバー名を入れると、答える人が毎回交代で表示されます。</li>
+        <li>タイマーを「つける／つけない」から選び、つける場合は時間を決めます。</li>
+        <li>順番を「とうろく じゅん」か「ランダム」から選んで「スタート」。</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h2>2. 遊び方</h2>
+      <ol>
+        <li>自分のチームの番になったら「サイコロ スタート」を押し、好きなタイミングで「ストップ！」を押します（スペースキーでもできます）。学生に押してもらうと盛り上がります。</li>
+        <li>コマが1マスずつ進み、止まったマスが光ってから、カードが出ます。</li>
+        <li>ペアで相談して答えます。「そうだん 30びょう」で相談タイマーを使えます。</li>
+        <li>答えたら「こたえた！」を押し、先生が右の「せいかい ➡」か左の「ざんねん」を押します（キーボードの → / ← でもOK）。この時点では、まだ答えは画面に出ません。</li>
+        <li>ざんねんの場合は、答えを隠したまま「よこどり」チャンス。ほかのチームが答えられたら＋3です。そのあとで答えが出ます。</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h2>3. コインのルール</h2>
+      <div class="rules">
+        <div><b>＋5</b><span>正解</span></div>
+        <div><b>0</b><span>不正解（コマはそのマスのまま、戻らない）</span></div>
+        <div><b>＋3</b><span>よこどり成功（ほかのチームが正解）</span></div>
+        <div><b>＋10〜4</b><span>ゴール（ぴったりでなくてもOK）。1番目＋10、2番目＋8、3番目＋6、4番目＋4。そのあとスタートに戻って2周目へ（2周目も同じ）</span></div>
+      </div>
+      <p style="margin:12px 0 0">時間が来たら、<b>コインが多いチームの勝ち</b>。同じ枚数なら、<b>より進んでいるチーム</b>（周回数→マスの順）の勝ちです。</p>
+    </div>
+    <div class="box">
+      <h2>4. マスの種類（全40マス）</h2>
+      <ul>
+        <li><span class="chip" style="background:var(--k)">かんじ</span>読み方と意味。3つから選ぶ問題もあり（5マス）</li>
+        <li><span class="chip" style="background:var(--w)">ことば</span>反対語・絵を見て動詞・仲間はずれ など（10マス）</li>
+        <li><span class="chip" style="background:var(--c)">かいわ</span>こんなとき なんと いう？（9マス）</li>
+        <li><span class="chip" style="background:var(--t)">トーク</span>自分のことを文で答えれば正解（6マス）</li>
+        <li><span class="chip" style="background:var(--e)">イベント</span>コイン＋3（2）／次の問題コイン2倍／もう一度サイコロ／好きなカードを選ぶ（2）／2マス戻る（2）（計8マス）</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h2>5. 先生へのヒント</h2>
+      <ul>
+        <li>判定の前は答えが画面に出ないので、迷ったら手元の問題一覧で確認してください。正解かどうかは先生が判断してください。答えの例と違っても、意味が通じていれば「せいかい」でOKです。</li>
+        <li>押し間違えたときは、得点表の「−」「＋」でコインを直せます。</li>
+        <li>ゲームの途中でページを開き直すと、続きから始まります。チームを登録し直したいときは、「きょうは ここまで」→「けっかを みないで チーム とうろく に もどる」を押してください。</li>
+        <li>タイマーは一時停止と「＋5ふん」ができます。タイマーなしで遊ぶときは、右上の「きょうは ここまで」で結果発表に進みます（タイマーありでも、途中で終わりたいときに使えます）。</li>
+        <li>結果発表では、コイン・進んだマス・正解の数・よこどり・ゴールの回数がチームごとに出て、勝ったチームに紙吹雪が降ります。</li>
+        <li>時間が来たときにカードの途中なら、そのターンが終わってから結果が出ます。</li>
+        <li>学生向けの「ルール せつめい」は、実際のゲーム画面の上で、チーム・サイコロ・マス・ゴールを順番に光らせて説明します（9ステップ、ひらがな）。スタート画面の「ルール せつめい を みてから スタート」か、ゲーム中の「ルール」ボタンから見られます。説明中はタイマーが止まります。</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h2>6. カードの中身</h2>
+      <p style="margin:0">かんじ16枚・ことば16枚・かいわ14枚・トーク8枚です。同じカードは山札がなくなるまで出ません。なくなったら、また混ぜて使います。</p>
+    </div>
+    <div class="box kids">
+      <h2>がくせいの みなさんへ</h2>
+      <p style="margin:10px 0 0">サイコロを ふって、マスに とまったら カードの もんだいに こたえます。ペアで そうだん して いいです。せいかいは コイン ＋5！ じかんが おわった とき、コインが いちばん おおい チームの かちです。</p>
+    </div>
+  </div>
+</section>
+
+<style>
+#game{height:100%;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px max(16px,2vw);border-bottom:3px solid var(--line);background:var(--card)}
+.bar h1{font-size:22px;font-weight:800;margin-right:auto}
+.bar button{min-height:40px;padding:4px 12px;font-size:15px;box-shadow:0 3px 0 var(--line)}
+#clock{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;padding:0 14px;border:3px solid var(--line);border-radius:12px;background:var(--soft)}
+#clock.low{background:var(--k);color:#fff}
+.gm{flex:1;min-height:0;display:flex;flex-direction:column;gap:clamp(12px,1.6vw,20px);padding:clamp(12px,1.6vw,22px) max(16px,2vw);max-width:1700px;width:100%;margin:0 auto}
+.board{flex:1;min-height:330px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:clamp(5px,.8vw,10px);padding:clamp(8px,1.2vw,16px)}
+.sq{position:relative;min-height:0;border:3px solid var(--line);border-radius:14px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18);padding:4px}
+.sq .n{position:absolute;top:3px;left:7px;font-size:12px;opacity:.85;font-weight:800}
+.sq{padding-top:12px}
+.sq .lb{font-weight:800;font-size:clamp(11px,min(1.5vw,2.6vh),30px);line-height:1.1}
+.sq.start,.sq.goal{background:var(--ink);color:var(--bg)}
+.sq.goal{background:#fff;color:#1c1b29;background-image:repeating-conic-gradient(#1c1b29 0 25%,#fff 0 50%);background-size:16px 16px}
+.sq.goal .lb{background:#fff;padding:2px 8px;border-radius:8px;border:2px solid #1c1b29}
+.sq.here{outline:4px solid var(--ink);outline-offset:3px}
+.toks{position:absolute;bottom:4px;left:0;right:0;display:flex;justify-content:center;gap:2px;flex-wrap:wrap}
+.tk{width:clamp(20px,min(2.4vw,4vh),44px);height:clamp(20px,min(2.4vw,4vh),44px);border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #1c1b29,0 3px 0 2px #1c1b29;color:#fff;font-weight:800;font-size:clamp(11px,min(1.2vw,2vh),20px);display:grid;place-items:center;flex:none}
+.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr) minmax(0,1.7fr);gap:clamp(12px,1.6vw,20px);align-items:stretch}
+@media(max-width:900px){.side{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.score{grid-column:1/-1}}
+@media(max-width:600px){.side{grid-template-columns:minmax(0,1fr)}.board{flex:none;min-height:0}.sq{aspect-ratio:1/1}}
+.turn{padding:16px 18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.turn .tk{width:56px;height:56px;font-size:24px}
+.turn h2{font-size:clamp(22px,2.4vw,30px);font-weight:800}
+.turn p{margin:2px 0 0;color:var(--mut)}
+.turn .last{font-size:14px;color:var(--ink);font-weight:700;margin-top:4px}
+#log{display:none!important}
+.dicebox{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.die{width:78px;height:78px;flex:none;border:3px solid var(--line);border-radius:18px;background:#fff;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:10px;box-shadow:0 5px 0 var(--line)}
+.die i{width:15px;height:15px;border-radius:50%;background:#1c1b29;place-self:center;visibility:hidden}
+.die i.on{visibility:visible}
+.die.one i.on{background:var(--k);width:20px;height:20px}
+.die.spin{animation:wob .14s infinite}
+.tk.me{transform:scale(1.3);z-index:2;position:relative;animation:me 1.1s ease-in-out infinite}
+.tk.hop{animation:hop .45s ease-out}
+@keyframes me{50%{box-shadow:0 0 0 2px #1c1b29,0 3px 0 2px #1c1b29,0 0 0 8px rgba(255,255,255,.75)}}
+@keyframes hop{0%{transform:scale(1.3) translateY(0)}40%{transform:scale(1.45) translateY(-16px)}100%{transform:scale(1.3) translateY(0)}}
+.sq.here{animation:here 1.1s ease-in-out infinite}
+@keyframes here{50%{outline-color:#fff}}
+@keyframes wob{50%{transform:rotate(12deg) scale(1.05)}}
+#rollBtn{flex:1;font-size:clamp(17px,1.6vw,22px);min-height:66px;background:var(--ink);color:var(--bg)}
+#rollBtn.stop{background:var(--k);color:#fff}
+.score{padding:0;overflow:hidden;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.sc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;padding:10px 14px;border-left:2px dashed var(--mut);margin-left:-2px}
+.sc .co{grid-column:1/-1;justify-content:center}
+.sc.now{background:var(--soft)}
+.sc .nm{font-weight:800;font-size:18px;line-height:1.2}
+.sc .mem{font-size:13px;color:var(--mut)}
+.sc .co{display:flex;align-items:center;gap:6px}
+.sc .co b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
+.sc .co small{font-size:14px;color:var(--mut)}
+.sc .adj{min-height:32px;min-width:32px;padding:0;border-width:2px;border-radius:10px;box-shadow:none;font-size:16px}
+.coin{display:inline-block;width:26px;height:26px;background:url(img/coin.png) center/contain no-repeat;flex:none;vertical-align:middle}
+#log{margin:0;padding:12px 18px;list-style:none;font-size:14px;color:var(--mut);max-height:150px;overflow:auto}
+#log li{padding:2px 0}
+#log li:first-child{color:var(--ink);font-weight:700}
+@media(max-width:600px){.sq .n{display:none}.sq{border-width:2px;border-radius:8px;padding:1px}.sq .lb{font-size:9px}.board{gap:3px;padding:6px}}
+#upBanner{background:var(--k);color:#fff;text-align:center;font-weight:800;padding:8px;font-size:18px}
+</style>
+<section id="game" class="hide">
+  <div class="bar">
+    <h1>にほんご すごろく</h1>
+    <span id="clock">30:00</span>
+    <button id="pauseBtn" data-act="pause">いちじ ていし</button>
+    <button id="addBtn" data-act="add5">＋5ふん</button>
+    <button data-act="tut">ルール</button>
+    <button data-act="howto">つかいかた</button>
+    <button data-act="fs">ぜんがめん</button>
+    <button data-act="end" class="prim">きょうは ここまで</button>
+  </div>
+  <div id="upBanner" class="hide">タイムアップ！ この ターンで おわりです</div>
+  <div class="gm">
+    <div class="side">
+      <div class="box turn" id="turnBox"></div>
+      <div class="box dicebox">
+        <div class="die" id="die" aria-label="サイコロ"></div>
+        <button id="rollBtn" data-act="roll">サイコロ スタート</button>
+      </div>
+      <div class="box score" id="score"></div>
+      <ul class="box" id="log"></ul>
+    </div>
+    <div class="board box" id="board" aria-label="すごろくの ばん"></div>
+  </div>
+</section>
+
+<style>
+#result .card{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,40px);text-align:center}
+#result h1{font-size:clamp(36px,6vw,56px);font-weight:800}
+#result .win{font-size:22px;margin:10px 0 24px}
+.rk{display:grid;grid-template-columns:3.2em auto minmax(0,1fr) auto;gap:14px;align-items:center;text-align:left;padding:14px 16px;border-radius:16px;background:var(--soft);margin-bottom:10px}
+.rk .pl{font-size:28px;font-weight:800;text-align:center}
+.rk.first{background:#ffbf00;color:#1c1b29}
+.rk .st{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rk .st div{background:rgba(255,255,255,.55);border-radius:12px;padding:6px 4px;text-align:center;color:#1c1b29}
+.rk:not(.first) .st div{background:var(--card);color:var(--ink)}
+.rk .st small{display:block;font-size:13px;opacity:.75}
+.rk .st b{font-size:24px;font-weight:800}
+@media(max-width:520px){.rk .st{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+.rk .nm{font-weight:800;font-size:20px;line-height:1.2}
+.rk .ds{font-size:14px;opacity:.8}
+.rk .c{font-size:34px;font-weight:800;display:flex;align-items:center;gap:8px}
+.rk .c .coin{width:36px;height:36px}
+#result .row{justify-content:center;margin-top:24px}
+#result .row button{font-size:18px;min-height:56px}
+</style>
+<section id="result" class="wrap hide">
+  <div class="box card">
+    <h1>けっか はっぴょう</h1>
+    <p class="win" id="winTxt"></p>
+    <div id="rank"></div>
+    <div class="row">
+      <button class="prim" data-act="again">おなじ チームで もういちど</button>
+      <button data-act="reset">さいしょから</button>
+    </div>
+  </div>
+</section>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(15,12,30,.62);display:grid;place-items:center;padding:16px;z-index:10;overflow:auto}
+.mc{width:min(720px,100%);overflow:hidden;animation:pop .22s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.mh{color:#fff;padding:14px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:3px solid var(--line)}
+.mh h2{font-size:28px;font-weight:800}
+.mh span{font-weight:700}
+.mb{padding:clamp(18px,3vw,30px);text-align:center}
+.who{display:inline-block;background:var(--soft);border-radius:999px;padding:4px 16px;font-weight:700;margin-bottom:14px}
+.pic{display:block;width:min(260px,60vw);aspect-ratio:1;object-fit:contain;margin:0 auto 8px;background:#fff;border:3px solid var(--line);border-radius:18px}
+.big{font-size:clamp(64px,11vw,120px);line-height:1.15;font-weight:800;margin:4px 0}
+.q{font-size:clamp(22px,3vw,32px);font-weight:800;line-height:1.35}
+.sit{font-size:clamp(24px,3.4vw,36px);font-weight:800;line-height:1.35;margin-bottom:6px}
+.opts{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:16px 0 0}
+.opts span{font-size:clamp(24px,3.4vw,36px);font-weight:800;border:3px solid var(--line);border-radius:14px;padding:4px 18px;background:var(--soft)}
+.ans{margin:20px 0 0;padding:16px;border-radius:16px;border:3px dashed var(--line);background:var(--soft)}
+.ans .a{font-size:clamp(26px,3.6vw,40px);font-weight:800;line-height:1.3}
+.ans .nt{color:var(--mut);margin-top:4px;font-size:17px}
+.acts{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:22px}
+.acts button{font-size:20px;min-height:58px;padding:6px 22px}
+.ok{background:var(--c);color:#fff}
+.vd{width:100%;font-size:clamp(22px,3vw,30px);font-weight:800;margin-bottom:4px}
+.vd.good{color:var(--c)}.vd.bad{color:var(--k)}
+.kh{width:100%;font-size:13px;color:var(--mut)}
+.ng{background:var(--k);color:#fff}
+.steal{margin-top:20px}
+.steal p{font-weight:800;font-size:20px;margin:0 0 10px}
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:18px}
+.cats button{color:#fff;font-size:22px;min-height:64px}
+.ev{font-size:clamp(30px,4.6vw,48px);font-weight:800;line-height:1.25;margin:10px 0}
+#cTimer{font-variant-numeric:tabular-nums}
+</style>
+<style>
+#tut{position:fixed;inset:0;z-index:15}
+#spot{position:fixed;border-radius:18px;box-shadow:0 0 0 5px #fff,0 0 0 200vmax rgba(15,12,30,.72);transition:top .35s,left .35s,width .35s,height .35s;pointer-events:none}
+#tcard{position:fixed;width:min(460px,calc(100vw - 32px));padding:18px 20px;transition:top .35s,left .35s}
+#tcard .st{font-size:14px;color:var(--mut);font-weight:700}
+#tcard h3{font-size:clamp(22px,2.4vw,28px);font-weight:800;margin:4px 0 8px;line-height:1.2}
+#tcard p{margin:0;font-size:clamp(17px,1.7vw,20px);line-height:1.6}
+#tcard .tf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
+.dots{display:flex;gap:5px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--mut);opacity:.4}.dots i.on{opacity:1;background:var(--ink)}
+</style>
+<div id="tut" class="hide" role="dialog" aria-modal="true" aria-label="ルール せつめい"><div id="spot"></div><div id="tcard" class="box"></div></div>
+<canvas id="fx" class="hide"></canvas>
+<div id="modal" class="hide" role="dialog" aria-modal="true"><div class="mc box" id="mc"></div></div>
+
+<script>
+{
+const CAT={
+  kanji:{lb:'かんじ',col:'var(--k)'},
+  kotoba:{lb:'ことば',col:'var(--w)'},
+  kaiwa:{lb:'かいわ',col:'var(--c)'},
+  talk:{lb:'トーク',col:'var(--t)'}
+};
+const EV={
+  plus3:{lb:'コイン<br>＋3',msg:'コイン ＋3！'},
+  double:{lb:'コイン<br>×2',msg:'つぎの もんだいは<br>コイン 2ばい！'},
+  again:{lb:'もう<br>1かい',msg:'もう いちど<br>サイコロを ふれます！'},
+  luck:{lb:'？',msg:'すきな カードを<br>えらんで ください'},
+  back2:{lb:'2マス<br>もどる',msg:'あらら…<br>2マス もどる'}
+};
+const SQ=['start','kotoba','kaiwa','kanji','talk','plus3','kotoba','kaiwa','luck','kotoba','talk','kaiwa','back2','kanji','kotoba','double','kaiwa','talk','kotoba','again','kaiwa','kanji','talk','kotoba','back2','kaiwa','plus3','kotoba','talk','kanji','kaiwa','luck','kotoba','kaiwa','talk','kotoba','kanji','kaiwa','kotoba','goal'];
+const COLS=8;
+const GOALPTS=[10,8,6,4];
+const GOAL=SQ.length-1;
+const TCOL=['#ff3d9a','#00a8cc','#5b8c00','#8d5524'];
+const TLET=['A','B','C','D'];
+
+const CARDS={
+"kanji": [
+{
+"big": "危険",
+"q": "よみかたは？ いみは？",
+"a": "きけん",
+"n": "いみ：あぶない"
+},
+{
+"big": "注意",
+"q": "よみかたは？ いみは？",
+"a": "ちゅうい",
+"n": "いみ：きをつけて"
+},
+{
+"big": "禁煙",
+"q": "よみかたは？ いみは？",
+"a": "きんえん",
+"n": "いみ：たばこを すってはいけません"
+},
+{
+"big": "立入禁止",
+"q": "よみかたは？ いみは？",
+"a": "たちいりきんし",
+"n": "いみ：はいっては いけません"
+},
+{
+"big": "火気厳禁",
+"q": "よみかたは？ いみは？",
+"a": "かきげんきん",
+"n": "いみ：ひを つかってはいけません"
+},
+{
+"big": "生年月日",
+"q": "よみかたは？ いみは？",
+"a": "せいねんがっぴ",
+"n": "いみ：たんじょうび"
+},
+{
+"big": "名前",
+"q": "よみかたは？ いみは？",
+"a": "なまえ"
+},
+{
+"big": "住所",
+"q": "よみかたは？ いみは？",
+"a": "じゅうしょ"
+},
+{
+"big": "非常口",
+"q": "よみかたは？ いみは？",
+"a": "ひじょうぐち",
+"n": "いみ：あぶないとき ここから にげます"
+},
+{
+"big": "開口部注意",
+"q": "よみかたは？ いみは？",
+"a": "かいこうぶちゅうい",
+"n": "いみ：あなが あるから きをつけて"
+},
+{
+"big": "足下注意",
+"q": "よみかたは？ いみは？",
+"a": "あしもとちゅうい",
+"n": "いみ：あしもとに きをつけて"
+},
+{
+"big": "頭上注意",
+"q": "よみかたは？ いみは？",
+"a": "ずじょうちゅうい",
+"n": "いみ：あたまの うえに きをつけて"
+},
+{
+"big": "大きい",
+"q": "よみかたは？ いみは？",
+"a": "おおきい"
+},
+{
+"big": "小さい",
+"q": "よみかたは？ いみは？",
+"a": "ちいさい"
+},
+{
+"big": "入口",
+"q": "よみかたは？ いみは？",
+"a": "いりぐち",
+"n": "いみ：ここから はいります"
+},
+{
+"big": "出口",
+"q": "よみかたは？ いみは？",
+"a": "でぐち",
+"n": "いみ：ここから でます"
+}
+],
+"kotoba": [
+{
+"q": "「たかい」の はんたいは？",
+"a": "ひくい ／ やすい",
+"n": "どちらも せいかい！ やま→ひくい、ねだん→やすい"
+},
+{
+"q": "「あつい」の はんたいは？",
+"a": "さむい ／ つめたい",
+"n": "てんき→さむい、のみもの→つめたい"
+},
+{
+"q": "「おおきい」の はんたいは？",
+"a": "ちいさい"
+},
+{
+"q": "「ふるい」の はんたいは？",
+"a": "あたらしい"
+},
+{
+"q": "「おもしろい」の はんたいは？",
+"a": "つまらない"
+},
+{
+"img": "img/nomimasu.jpg",
+"q": "なにを しますか？",
+"a": "のみます"
+},
+{
+"img": "img/tabemasu.jpg",
+"q": "なにを しますか？",
+"a": "たべます"
+},
+{
+"img": "img/nemasu.jpg",
+"q": "なにを しますか？",
+"a": "ねます"
+},
+{
+"img": "img/yomimasu.jpg",
+"q": "なにを しますか？",
+"a": "よみます"
+},
+{
+"img": "img/kikimasu.jpg",
+"q": "なにを しますか？",
+"a": "ききます"
+},
+{
+"img": "img/kakimasu.jpg",
+"q": "なにを しますか？",
+"a": "かきます"
+},
+{
+"q": "なかまはずれは どれ？",
+"opts": [
+"りんご",
+"バナナ",
+"いす",
+"みかん"
+],
+"a": "いす",
+"n": "ほかは くだもの"
+},
+{
+"q": "なかまはずれは どれ？",
+"opts": [
+"でんしゃ",
+"バス",
+"つくえ",
+"ひこうき"
+],
+"a": "つくえ",
+"n": "ほかは のりもの"
+},
+{
+"q": "くだものを 3つ いって ください",
+"a": "りんご・バナナ・みかん…",
+"n": "3つ いえたら せいかい"
+},
+{
+"q": "からだの ことばを 3つ いって ください",
+"a": "あたま・め・て・あし…",
+"n": "3つ いえたら せいかい"
+},
+{
+"q": "「4がつ」の よみかたは？",
+"a": "しがつ",
+"n": "「よがつ」は ×"
+}
+],
+"kaiwa": [
+{
+"s": "あさ、せんせいに あいました。",
+"a": "おはようございます"
+},
+{
+"s": "ごはんを たべる まえ",
+"a": "いただきます"
+},
+{
+"s": "ごはんを たべた あと",
+"a": "ごちそうさまでした"
+},
+{
+"s": "いえに かえりました。",
+"a": "ただいま"
+},
+{
+"s": "しごとが おわって うちに かえります。",
+"a": "おつかれさまでした"
+},
+{
+"s": "しごとに ちこくしました。",
+"a": "すみません ／ ごめんなさい"
+},
+{
+"s": "レストランで みずが ほしいです。",
+"a": "すみません、みずを ください"
+},
+{
+"s": "しごとで はじめて あう ひとに あいさつします。",
+"a": "はじめまして。〇〇です。どうぞ よろしく。"
+},
+{
+"s": "ともだちと えいがを みたいです。",
+"a": "いっしょに えいがを みませんか"
+},
+{
+"s": "ねる まえ",
+"a": "おやすみなさい"
+},
+{
+"s": "プレゼントを もらいました。",
+"a": "ありがとうございます"
+},
+{
+"s": "せんせいの はなしが わかりません。",
+"a": "すみません、もう いちど おねがいします"
+},
+{
+"s": "あたまが いたいです。しごとを やすみたいです。",
+"a": "れい)あたまがいたいので、やすんでも いいですか。"
+},
+{
+"s": "せんせいの へやに はいります。",
+"a": "しつれいします"
+}
+],
+"talk": [
+{
+"q": "しゅみは なんですか？",
+"n": "しゅみは サッカーです。"
+},
+{
+"q": "きのう なにを しましたか？",
+"n": "きのう かいものを しました。"
+},
+{
+"q": "すきな たべものは なんですか？",
+"n": "すしが すきです。"
+},
+{
+"q": "しゅうまつ どこへ いきたいですか？",
+"n": "うみへ いきたいです。"
+},
+{
+"q": "あなたの しょうらいの ゆめは？"
+},
+{
+"q": "けさ なにを たべましたか？",
+"n": "パンを たべました。"
+},
+{
+"q": "かぞくは なんにん ですか？",
+"n": "4にん です。"
+},
+{
+"q": "まいにち なんじに おきますか？",
+"n": "7じに おきます。"
+}
+]
+};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const KEY='nihongo-sugoroku-setup-v1';
+function defSetup(){return{n:2,timerOn:true,min:30,order:'reg',teams:TLET.map(l=>({name:'チーム'+l,m:['','']}))}}
+let SET=defSetup();
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.teams)SET=Object.assign(defSetup(),s)}catch(e){}
+function saveSet(){try{localStorage.setItem(KEY,JSON.stringify(SET))}catch(e){}}
+
+let S=null; // game state
+let prevView='setup';
+let cardTimer=null, cardLeft=30;
+let cur=null; // current card ui state {cat,card,revealed,stage}
+
+function show(v){
+  for(const id of ['setup','howto','game','result'])$(id).classList.toggle('hide',id!==v);
+  if(S)S.view=v;
+  window.scrollTo(0,0);
+}
+
+/* ---------- setup ---------- */
+function readForm(){
+  for(let i=0;i<SET.n;i++){
+    const nm=$('tn'+i),a=$('tm'+i+'a'),b=$('tm'+i+'b');
+    if(nm){SET.teams[i].name=nm.value;SET.teams[i].m=[a.value,b.value]}
+  }
+  const v=parseInt($('minIn').value,10);
+  if(v>0)SET.min=Math.min(120,v);
+}
+function readFormSafe(){if(!$('setup').classList.contains('hide')){readForm();saveSet()}}
+function renderSetup(){
+  document.querySelectorAll('[data-act=nteams]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===SET.n));
+  $('teamForm').innerHTML=SET.teams.slice(0,SET.n).map((t,i)=>`
+    <div class="team">
+      <div class="tk" style="background:${TCOL[i]};font-size:22px">${TLET[i]}</div>
+      <div class="f">
+        <input id="tn${i}" value="${esc(t.name)}" aria-label="チーム${TLET[i]}の なまえ" maxlength="16">
+        <input id="tm${i}a" value="${esc(t.m[0])}" placeholder="メンバー 1" aria-label="メンバー 1" maxlength="14">
+        <input id="tm${i}b" value="${esc(t.m[1])}" placeholder="メンバー 2" aria-label="メンバー 2" maxlength="14">
+      </div>
+    </div>`).join('');
+  $('tOn').setAttribute('aria-pressed',SET.timerOn);
+  $('tOff').setAttribute('aria-pressed',!SET.timerOn);
+  $('minBox').classList.toggle('hide',!SET.timerOn);
+  $('minChips').innerHTML=[10,15,20,30,45].map(m=>`<button data-act="min" data-m="${m}" aria-pressed="${m===SET.min}">${m}ふん</button>`).join('');
+  $('minIn').value=SET.min;
+  $('oReg').setAttribute('aria-pressed',SET.order==='reg');
+  $('oRnd').setAttribute('aria-pressed',SET.order==='rnd');
+}
+
+function newGame(){
+  readForm();saveSet();
+  let teams=SET.teams.slice(0,SET.n).map((t,i)=>({
+    name:(t.name||'').trim()||'チーム'+TLET[i],
+    m:t.m.map(x=>x.trim()).filter(Boolean),
+    col:TCOL[i],let:TLET[i],coins:0,pos:0,laps:0,dbl:false,ai:0,ok:0,ng:0,st:0,mv:0
+  }));
+  if(SET.order==='rnd')teams=shuffle(teams);
+  S={view:'game',teams,turn:0,timerOn:SET.timerOn,remain:SET.min*60,paused:false,timeUp:false,
+     decks:{},log:['ゲーム スタート！'],phase:'roll',face:1,goalCnt:{}};
+  for(const k in CARDS)S.decks[k]=shuffle(CARDS[k].map((_,i)=>i));
+  show('game');renderGame();
+}
+
+/* ---------- game ---------- */
+function cell(i){const r=Math.floor(i/COLS),c=r%2===0?i%COLS:COLS-1-i%COLS;return `grid-row:${r+1};grid-column:${c+1}`}
+function renderBoard(){
+  const t=S.teams[S.turn];
+  $('board').innerHTML=SQ.map((k,i)=>{
+    let cls='sq',bg='',lb='';
+    if(k==='start'){cls+=' start';lb='スタート'}
+    else if(k==='goal'){cls+=' goal';lb='ゴール'}
+    else if(CAT[k]){bg=`background:${CAT[k].col};`;lb=CAT[k].lb}
+    else{bg='background:var(--e);';lb=EV[k].lb}
+    if(t.pos===i)cls+=' here';
+    const toks=S.teams.map((x,j)=>x.pos===i?`<span class="tk${j===S.turn?' me'+(S.phase==='moving'?' hop':''):''}" style="background:${x.col}" title="${esc(x.name)}">${x.let}</span>`:'').join('');
+    return `<div class="${cls}" style="${cell(i)};${bg}"><span class="n">${i===0||i===GOAL?'':i}</span><span class="lb">${lb}</span><div class="toks">${toks}</div></div>`;
+  }).join('');
+}
+function answerer(t){return t.m.length?t.m[t.ai%t.m.length]:''}
+function renderSide(){
+  const t=S.teams[S.turn];
+  const who=answerer(t);
+  $('turnBox').innerHTML=`<div class="tk" style="background:${t.col}">${t.let}</div><div><h2>${esc(t.name)} の ばん</h2><p>${who?'こたえる ひと：'+esc(who):'ペアで こたえよう'}${t.dbl?' ・ つぎは コイン2ばい！':''}</p>${S.log[0]?`<p class="last">さいご：${esc(S.log[0])}</p>`:''}</div>`;
+  $('score').innerHTML=S.teams.map((x,j)=>`<div class="sc${j===S.turn?' now':''}">
+     <div class="tk" style="background:${x.col}">${x.let}</div>
+     <div><div class="nm">${esc(x.name)}</div><div class="mem">${x.m.map(esc).join('・')||'&nbsp;'}</div><div class="mem">${x.laps+1}しゅうめ ・ ${x.pos===0?'スタート':x.pos+'マスめ'}</div></div>
+     <div class="co"><button class="adj" data-act="coin" data-t="${j}" data-d="-1" aria-label="${esc(x.name)} コイン −1">−</button><span class="coin"></span><b>${x.coins}</b><button class="adj" data-act="coin" data-t="${j}" data-d="1" aria-label="${esc(x.name)} コイン ＋1">＋</button></div>
+   </div>`).join('');
+  $('log').innerHTML=S.log.slice(0,12).map(l=>`<li>${esc(l)}</li>`).join('');
+  setRollBtn();
+  renderClock();
+}
+function renderGame(){renderBoard();renderSide();drawDie(S.face||1)}
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function drawDie(n){const d=$('die');d.className='die'+(n===1?' one':'')+(d.classList.contains('spin')?' spin':'');d.innerHTML=[...Array(9)].map((_,i)=>`<i class="${PIPS[n].includes(i)?'on':''}"></i>`).join('')}
+function log(s){S.log.unshift(s);if(S.log.length>40)S.log.pop()}
+
+function renderClock(){
+  const c=$('clock');
+  const on=S&&S.timerOn;
+  c.classList.toggle('hide',!on);$('pauseBtn').classList.toggle('hide',!on);$('addBtn').classList.toggle('hide',!on);
+  if(!on)return;
+  const r=Math.max(0,S.remain);
+  c.textContent=String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0');
+  c.classList.toggle('low',r<=60);
+  $('pauseBtn').textContent=S.paused?'さいかい':'いちじ ていし';
+  $('upBanner').classList.toggle('hide',!S.timeUp);
+}
+setInterval(()=>{
+  if(!S||S.view!=='game'||!S.timerOn||S.paused||S.timeUp)return;
+  S.remain--;
+  if(S.remain<=0){S.remain=0;S.timeUp=true;if(S.phase==='roll')return finish()}
+  renderClock();
+},1000);
+
+let spinT=null;
+function setRollBtn(){
+  const b=$('rollBtn');
+  b.disabled=!(S.phase==='roll'||S.phase==='spinning');
+  if(S.phase==='roll'||S.phase==='spinning')b.textContent=S.phase==='spinning'?'ストップ！':'サイコロ スタート';
+  b.classList.toggle('stop',S.phase==='spinning');
+}
+async function roll(){
+  if(S.phase==='roll'){
+    S.phase='spinning';setRollBtn();
+    const d=$('die');if(!reduce)d.classList.add('spin');
+    spinT=setInterval(()=>drawDie(1+Math.floor(Math.random()*6)),80);
+    return;
+  }
+  if(S.phase!=='spinning')return;
+  clearInterval(spinT);spinT=null;$('die').classList.remove('spin');
+  S.phase='moving';setRollBtn();
+  const n=1+Math.floor(Math.random()*6);S.face=n;drawDie(n);
+  const t=S.teams[S.turn];
+  log(`${t.name}：サイコロ ${n}`);
+  const btn=$('rollBtn');
+  btn.textContent=`${n} すすむ！`;
+  await sleep(reduce?200:800);
+  for(let i=0;i<n&&t.pos<GOAL;i++){
+    t.pos++;t.mv=(t.mv||0)+1;renderBoard();
+    const left=t.pos===GOAL?0:n-i-1;btn.textContent=left>0?`あと ${left} マス`:(t.pos===GOAL?'ゴール！':'とうちゃく！');
+    await sleep(reduce?150:620);
+  }
+  S.phase='landed';renderBoard();renderSide();
+  await sleep(reduce?300:1300);
+  land();
+}
+async function stepBack(t,n){
+  S.phase='moving';const btn=$('rollBtn');
+  for(let i=0;i<n&&t.pos>0;i++){t.pos--;renderBoard();btn.textContent=`もどる… ${n-i-1}`;await sleep(reduce?150:620)}
+  S.phase='landed';renderBoard();renderSide();btn.textContent='とうちゃく！';
+  await sleep(reduce?300:1100);
+  if(t.pos===0)return endTurn();
+  land();
+}
+function land(){
+  const t=S.teams[S.turn],k=SQ[t.pos];
+  if(k==='goal'){
+    S.goalCnt=S.goalCnt||{};const L=t.laps,rk=S.goalCnt[L]||0;S.goalCnt[L]=rk+1;
+    const pts=GOALPTS[Math.min(rk,GOALPTS.length-1)];
+    t.coins+=pts;t.laps++;log(`${t.name}：${rk+1}ばんめに ゴール！ ＋${pts}`);
+    S.phase='event';
+    openModal(`<div class="mh" style="background:#1c1b29"><h2>ゴール！</h2><span>${esc(t.name)}</span></div>
+      <div class="mb"><div class="ev">${rk+1}ばんめ に ゴール！<br>コイン ＋${pts}！</div><p class="q" style="font-size:20px">スタートに もどって ${t.laps+1}しゅうめ へ！</p>
+      <div class="acts"><button class="prim" data-act="goalok">つぎへ</button></div></div>`);
+    return;
+  }
+  if(CAT[k])return showCard(k);
+  S.phase='event';
+  const ev=EV[k];
+  let acts=`<button class="prim" data-act="evok" data-k="${k}">OK</button>`;
+  if(k==='luck')acts=`<div class="cats" style="width:100%">${Object.keys(CAT).map(c=>`<button data-act="pick" data-c="${c}" style="background:${CAT[c].col}">${CAT[c].lb}</button>`).join('')}</div>`;
+  openModal(`<div class="mh" style="background:var(--e)"><h2>イベント</h2><span>${esc(t.name)}</span></div>
+    <div class="mb"><div class="ev">${ev.msg}</div><div class="acts">${acts}</div></div>`);
+}
+function draw(cat){
+  S.decks[cat]=(S.decks[cat]||[]).filter(i=>i<CARDS[cat].length);
+  if(!S.decks[cat].length)S.decks[cat]=shuffle(CARDS[cat].map((_,i)=>i));
+  return CARDS[cat][S.decks[cat].pop()];
+}
+function showCard(cat){
+  S.phase='card';
+  cur={cat,card:draw(cat),rev:false,stage:'q'};
+  renderCard();
+}
+function renderCard(){
+  const t=S.teams[S.turn],{cat,card}=cur,who=answerer(t);
+  const val=t.dbl?10:5;
+  let body='';
+  if(cat==='kaiwa')body=`<div class="q" style="font-size:20px;color:var(--mut)">こんな とき なんと いう？</div><div class="sit">${esc(card.s)}</div>`;
+  else{
+    if(card.big)body+=`<div class="big">${esc(card.big)}</div>`;
+    if(card.img)body+=`<img class="pic" src="${esc(card.img)}" alt="">`;
+    body+=`<div class="q">${esc(card.q||'よみかたは？ いみは？')}</div>`;
+    if(card.opts)body+=`<div class="opts">${card.opts.map(o=>`<span>${esc(o)}</span>`).join('')}</div>`;
+  }
+  let ans='';
+  if(cur.rev){
+    if(cat==='talk')ans=`<div class="ans"><div class="a">ぶんで こたえたら せいかい！</div>${card.n?`<div class="nt">（れい）${esc(card.n)}</div>`:''}</div>`;
+    else ans=`<div class="ans"><div class="a">${esc(card.a)}</div>${card.n?`<div class="nt">${esc(card.n)}</div>`:''}</div>`;
+  }
+  let acts='';
+  if(cur.stage==='q')acts=`<button id="cBtn" data-act="consult">そうだん <span id="cTimer">30</span>びょう</button><button class="prim" data-act="answered">こたえた！</button>`;
+  else if(cur.stage==='judge')acts=`<button class="ng" data-act="wrong">ざんねん</button><button class="ok" data-act="right">せいかい ＋${val} ➡</button><div class="kh">キーボード：← ざんねん ／ → せいかい</div>`;
+  if(cur.stage==='done')acts=`<div class="vd ${cur.good?'good':'bad'}">${esc(cur.verdict)}</div><button class="prim" data-act="next">つぎへ ➡</button>`;
+  let steal='';
+  if(cur.stage==='steal'){
+    const others=S.teams.map((x,j)=>j===S.turn?'':`<button data-act="steal" data-t="${j}" style="background:${x.col};color:#fff">${esc(x.name)} ＋3</button>`).join('');
+    steal=`<div class="steal"><p>ざんねん！ よこどり チャンス！ ほかの チームは こたえられる？</p><div class="acts" style="margin-top:0">${others}<button data-act="nosteal">だれも こたえない</button></div></div>`;
+  }
+  openModal(`<div class="mh" style="background:${CAT[cat].col}"><h2>${CAT[cat].lb}</h2><span>${esc(t.name)}${t.dbl?' ・ コイン2ばい':''}</span></div>
+    <div class="mb">${who?`<div class="who">こたえる ひと：${esc(who)}</div>`:''}${body}${ans}${acts?`<div class="acts">${acts}</div>`:''}${steal}</div>`);
+  if(cur.stage==='q'&&cardTimer)$('cTimer').textContent=cardLeft;
+}
+function stopConsult(){clearInterval(cardTimer);cardTimer=null}
+function consult(){
+  if(cardTimer){stopConsult();cardLeft=30;$('cTimer').textContent=30;return}
+  cardLeft=30;$('cTimer').textContent=30;
+  cardTimer=setInterval(()=>{cardLeft--;const e=$('cTimer');if(e)e.textContent=Math.max(0,cardLeft);if(cardLeft<=0){stopConsult();const b=$('cBtn');if(b)b.innerHTML='じかん です！'}},1000);
+}
+function judge(ok){
+  const t=S.teams[S.turn];
+  stopConsult();
+  if(ok){const v=t.dbl?10:5;t.coins+=v;t.ok=(t.ok||0)+1;log(`${t.name}：せいかい ＋${v}`);t.dbl=false;t.ai++;return reveal(`せいかい！ ${t.name} コイン ＋${v}`,true)}
+  log(`${t.name}：ざんねん`);t.ng=(t.ng||0)+1;t.dbl=false;t.ai++;
+  cur.stage='steal';renderCard();
+}
+function reveal(msg,good){cur.stage='done';cur.rev=true;cur.verdict=msg;cur.good=good;renderCard()}
+function endTurn(again){
+  closeModal();cur=null;
+  if(!again)S.turn=(S.turn+1)%S.teams.length;
+  S.phase='roll';
+  if(S.timeUp)return finish();
+  renderGame();
+}
+function openModal(h){$('mc').innerHTML=h;$('modal').classList.remove('hide');const b=$('mc').querySelector('button');if(b)b.focus({preventScroll:true})}
+function closeModal(){$('modal').classList.add('hide');$('mc').innerHTML='';stopConsult()}
+
+function askEnd(){
+  openModal(`<div class="mh" style="background:#1c1b29"><h2>きょうは ここまで？</h2></div><div class="mb"><p class="q" style="font-size:22px">ゲームを おわって けっか はっぴょう へ いきますか？</p><div class="acts"><button class="ng" data-act="endyes">けっか はっぴょう へ</button><button data-act="endno">つづける</button></div><div class="acts" style="margin-top:14px"><button data-act="tosetup" style="font-size:16px;min-height:48px">けっかを みないで チーム とうろく に もどる</button></div></div>`);
+}
+function finish(){
+  closeModal();cur=null;
+  const prog=x=>x.laps*GOAL+x.pos;
+  const r=S.teams.map(x=>x).sort((a,b)=>b.coins-a.coins||prog(b)-prog(a));
+  let place=0;
+  const rows=r.map((x,i)=>{
+    if(i===0||x.coins!==r[i-1].coins||prog(x)!==prog(r[i-1]))place=i+1;
+    return {x,place};
+  });
+  const tops=rows.filter(o=>o.place===1);
+  $('winTxt').textContent=tops.length>1?'ひきわけ！ どちらも すばらしい！':tops[0].x.name+' の かち！ おめでとう！';
+  $('rank').innerHTML=rows.map(({x,place})=>{
+    const stats=[['ゲットした コイン',x.coins],['すすんだ マス',x.mv||0],['せいかい',(x.ok||0)+'もん'],['よこどり',(x.st||0)+'かい'],['ゴール',x.laps+'かい']];
+    return `<div class="rk${place===1?' first':''}"><div class="pl">${place}い</div><div class="tk" style="background:${x.col}">${x.let}</div><div><div class="nm">${esc(x.name)}</div><div class="ds">${x.m.map(esc).join('・')||'&nbsp;'}</div></div><div class="c"><span class="coin"></span>${x.coins}</div>
+    <div class="st">${stats.slice(1).map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div></div>`}).join('');
+  S.phase='done';
+  show('result');
+  confetti(tops.map(o=>o.x.col));
+}
+
+const sqs=()=>[...document.querySelectorAll('#board .sq')];
+const TUT=[
+ {el:()=>[$('score')],t:'チームで たたかいます',p:'ペアで そうだん して いいです。<br>チームの コインは ここに でます。'},
+ {el:()=>[$('turnBox')],t:'いまは だれの ばん？',p:'この チームが サイコロを ふって、もんだいに こたえます。こたえる ひとも ここに でます。'},
+ {el:()=>[document.querySelector('.dicebox')],t:'サイコロを ふろう',p:'「サイコロ スタート」を おして、<br>「ストップ！」で とめます。<br>でた かずだけ コマが すすみます。'},
+ {el:()=>[$('board')],t:'すごろくの ばん',p:'スタートから ゴールまで すすみます。<br>じぶんの コマは ひかって います。'},
+ {el:()=>sqs().slice(1,5),t:'マスに とまったら カード！',p:'かんじ・ことば・かいわ・トーク の もんだいに こたえます。トークは じぶんの ことを ぶんで こたえたら OK！'},
+ {el:()=>[$('score')],t:'せいかい なら コイン ＋5',p:'まちがえたら、ほかの チームの チャンス！<br>こたえられたら よこどり ＋3 です。'},
+ {el:()=>[sqs()[5]],t:'むらさきの マスは イベント',p:'コイン ＋3、つぎの もんだい コイン 2ばい、もう 1かい、？（すきな カード）、2マス もどる が あります。'},
+ {el:()=>[sqs()[GOAL]],t:'ゴールを めざそう',p:'1ばんに ゴールしたら ＋10、2ばんは ＋8、3ばんは ＋6、4ばんは ＋4。ゴールしたら また スタートから！'},
+ {el:()=>[document.querySelector('.bar')],t:'コインが いちばん おおい チームの かち！',p:'さいごに けっか はっぴょう が あります。<br>がんばろう！'}
+];
+let tutI=0,tutWasPaused=false;
+function showTut(i){
+  if(!S||$('game').classList.contains('hide'))return;
+  if($('tut').classList.contains('hide')){tutWasPaused=S.paused;S.paused=true;renderClock()}
+  tutI=Math.max(0,Math.min(TUT.length-1,i));const d=TUT[tutI],last=tutI===TUT.length-1;
+  $('tut').classList.remove('hide');
+  const rs=d.el().filter(Boolean).map(e=>e.getBoundingClientRect());
+  const pad=8,L=Math.min(...rs.map(r=>r.left))-pad,T=Math.min(...rs.map(r=>r.top))-pad,R=Math.max(...rs.map(r=>r.right))+pad,B=Math.max(...rs.map(r=>r.bottom))+pad;
+  Object.assign($('spot').style,{left:L+'px',top:T+'px',width:(R-L)+'px',height:(B-T)+'px'});
+  const c=$('tcard');
+  c.innerHTML=`<div class="st">ルール せつめい ${tutI+1} / ${TUT.length}</div><h3>${d.t}</h3><p>${d.p}</p>
+   <div class="tf"><button data-act="tutprev" ${tutI===0?'disabled':''}>⬅ まえ</button><div class="dots">${TUT.map((_,j)=>`<i class="${j===tutI?'on':''}"></i>`).join('')}</div><button class="prim" data-act="${last?'tutclose':'tutnext'}">${last?'はじめよう！':'つぎ ➡'}</button></div>`;
+  const W=innerWidth,H=innerHeight,cw=c.offsetWidth,ch=c.offsetHeight,g=16;
+  let top,left=Math.min(Math.max(g,L),W-cw-g);
+  if(B+g+ch<H)top=B+g;
+  else if(T-g-ch>0)top=T-g-ch;
+  else{top=Math.min(Math.max(g,T),H-ch-g);left=R+g+cw<W?R+g:(L-g-cw>0?L-g-cw:W-cw-g)}
+  Object.assign(c.style,{left:left+'px',top:top+'px'});
+  const nb=c.querySelector('.prim');if(nb)nb.focus({preventScroll:true});
+}
+function closeTut(){$('tut').classList.add('hide');if(S){S.paused=tutWasPaused;renderClock()}}
+addEventListener('resize',()=>{if(!$('tut').classList.contains('hide'))showTut(tutI)});
+let fxRun=0;
+function confetti(cols){
+  if(reduce)return;
+  const cv=$('fx'),ctx=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
+  const W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);cv.classList.remove('hide');
+  const pal=[...cols,...cols,'#ffbf00','#e63946','#2a72de','#16955a','#7a4dff','#ffffff'];
+  const P=[...Array(220)].map((_,i)=>({x:Math.random()*W,y:-Math.random()*H*.8-20,w:6+Math.random()*8,h:8+Math.random()*10,vx:(Math.random()-.5)*2.4,vy:2+Math.random()*3.5,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:pal[i%pal.length],ph:Math.random()*6}));
+  const id=++fxRun,t0=performance.now();
+  function step(t){
+    if(id!==fxRun)return;
+    const el=t-t0;ctx.clearRect(0,0,W,H);
+    for(const p of P){p.x+=p.vx+Math.sin((el/400)+p.ph)*.8;p.y+=p.vy;p.r+=p.vr;
+      if(p.y>H+20&&el<3500){p.y=-20;p.x=Math.random()*W}
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*1.3)));ctx.restore()}
+    if(el<7000)requestAnimationFrame(step);else{ctx.clearRect(0,0,W,H);cv.classList.add('hide')}
+  }
+  requestAnimationFrame(step);
+}
+function stopFx(){fxRun++;const cv=$('fx');cv.classList.add('hide')}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act;
+  switch(a){
+    case 'nteams':readForm();SET.n=+b.dataset.n;saveSet();renderSetup();break;
+    case 'timer':readForm();SET.timerOn=b.dataset.v==='1';saveSet();renderSetup();break;
+    case 'min':readForm();SET.min=+b.dataset.m;saveSet();renderSetup();break;
+    case 'order':readForm();SET.order=b.dataset.v;saveSet();renderSetup();break;
+    case 'clearnames':SET.teams=defSetup().teams;saveSet();renderSetup();break;
+    case 'start':newGame();break;
+    case 'howto':
+      if(!$('setup').classList.contains('hide')){readForm();saveSet();prevView='setup'}else prevView='game';
+      for(const id of ['setup','game','result'])$(id).classList.add('hide');$('howto').classList.remove('hide');window.scrollTo(0,0);break;
+    case 'back':$('howto').classList.add('hide');$(prevView).classList.remove('hide');if(prevView==='setup')renderSetup();break;
+    case 'tut':if(!$('setup').classList.contains('hide'))newGame();if(!$('modal').classList.contains('hide'))break;showTut(0);break;
+    case 'tutnext':showTut(tutI+1);break;
+    case 'tutprev':showTut(tutI-1);break;
+    case 'tutclose':closeTut();break;
+    case 'roll':roll();break;
+    case 'pause':S.paused=!S.paused;renderClock();break;
+    case 'add5':S.remain+=300;renderClock();break;
+    case 'fs':try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(err){}break;
+    case 'end':askEnd();break;
+    case 'endyes':finish();break;
+    case 'tosetup':closeModal();cur=null;S=null;show('setup');renderSetup();break;
+    case 'endno':closeModal();if(cur)renderCard();else if(S.phase==='event')land();break;
+    case 'coin':{const t=S.teams[+b.dataset.t];t.coins=Math.max(0,t.coins+ +b.dataset.d);renderSide();break}
+    case 'consult':consult();break;
+    case 'answered':stopConsult();cur.stage='judge';renderCard();break;
+    case 'next':endTurn();break;
+    case 'right':judge(true);break;
+    case 'wrong':judge(false);break;
+    case 'steal':{const x=S.teams[+b.dataset.t];x.coins+=3;x.st=(x.st||0)+1;log(`${x.name}：よこどり ＋3`);reveal(`よこどり せいこう！ ${x.name} コイン ＋3`,true);break}
+    case 'nosteal':reveal('ざんねん… こたえは これ！',false);break;
+    case 'goalok':S.teams[S.turn].pos=0;endTurn();break;
+    case 'evok':{
+      const t=S.teams[S.turn],k=b.dataset.k;
+      if(k==='plus3'){t.coins+=3;log(`${t.name}：イベント ＋3`);endTurn()}
+      else if(k==='double'){t.dbl=true;log(`${t.name}：つぎは コイン2ばい`);endTurn()}
+      else if(k==='back2'){closeModal();log(`${t.name}：2マス もどる`);stepBack(t,2)}
+      else if(k==='again'){log(`${t.name}：もう いちど！`);if(S.timeUp)endTurn();else endTurn(true)}
+      break}
+    case 'pick':closeModal();showCard(b.dataset.c);break;
+    case 'again':{stopFx();const keep=S.teams.map(x=>x);S={...S,teams:keep.map(x=>({...x,coins:0,pos:0,laps:0,dbl:false,ai:0,ok:0,ng:0,st:0,mv:0})),turn:0,remain:SET.min*60,timerOn:SET.timerOn,paused:false,timeUp:false,log:['ゲーム スタート！'],phase:'roll',face:1,goalCnt:{}};for(const k in CARDS)S.decks[k]=shuffle(CARDS[k].map((_,i)=>i));show('game');renderGame();break}
+    case 'reset':stopFx();S=null;show('setup');renderSetup();break;
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(!$('tut').classList.contains('hide')){
+    if(e.key==='ArrowRight'||e.key==='Enter'){e.preventDefault();tutI===TUT.length-1?closeTut():showTut(tutI+1)}
+    else if(e.key==='ArrowLeft'){e.preventDefault();showTut(tutI-1)}
+    else if(e.key==='Escape')closeTut();
+    return;
+  }
+  if(S&&S.view==='game'&&cur&&cur.stage==='judge'&&!$('modal').classList.contains('hide')){
+    if(e.key==='ArrowRight'){e.preventDefault();judge(true);return}
+    if(e.key==='ArrowLeft'){e.preventDefault();judge(false);return}
+  }
+  if(S&&cur&&cur.stage==='done'&&!$('modal').classList.contains('hide')&&(e.key==='ArrowRight'||e.key==='Enter')){e.preventDefault();endTurn();return}
+  if(!S||S.view!=='game'||!$('modal').classList.contains('hide'))return;
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'||e.key==='Enter'){if(document.activeElement&&document.activeElement.tagName==='BUTTON'&&document.activeElement.id!=='rollBtn')return;e.preventDefault();roll()}
+});
+
+/* ---------- cards.csv があれば読み込む（GitHub Pages など） ---------- */
+function parseCSV(t){const R=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);R.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);R.push(row)}return R}
+async function loadCards(){
+  try{
+    const r=await fetch('cards.csv',{cache:'no-store'});if(!r.ok)return;
+    const buf=await r.arrayBuffer();let txt;
+    try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder('shift_jis').decode(buf)}
+    const R=parseCSV(txt.replace(/^\uFEFF/,'')).filter(x=>x.some(v=>v.trim()));if(R.length<2)return;
+    const H=R[0].map(h=>h.trim()),col=w=>H.findIndex(h=>h.includes(w));
+    const ci={cat:col('カテゴリ'),big:col('大きく'),img:col('画像'),q:col('問題'),op:col('選択肢'),a:col('答え'),n:col('補足')};
+    if(ci.cat<0||ci.q<0)return;
+    const K={'かんじ':'kanji','漢字':'kanji','ことば':'kotoba','かいわ':'kaiwa','会話':'kaiwa','トーク':'talk'};
+    const N={kanji:[],kotoba:[],kaiwa:[],talk:[]},g=(row,i)=>i<0?'':(row[i]||'').trim();
+    for(const row of R.slice(1)){
+      const k=K[g(row,ci.cat)];if(!k)continue;
+      const c={},q=g(row,ci.q),big=g(row,ci.big),img=g(row,ci.img),op=g(row,ci.op);let a=g(row,ci.a),n=g(row,ci.n);
+      if(k==='kaiwa')c.s=q;else{if(big)c.big=big;if(img)c.img=img;if(q)c.q=q;if(op)c.opts=op.split('・').map(x=>x.trim()).filter(Boolean)}
+      if(k==='kanji'&&!n&&a.includes('/')){const [x,...y]=a.split('/');a=x.trim();n='いみ：'+y.join('/').trim()}
+      if(k!=='talk'&&a)c.a=a;if(n)c.n=n;
+      N[k].push(c);
+    }
+    for(const k in N)if(N[k].length)CARDS[k]=N[k];
+  }catch(e){}
+}
+loadCards();
+function start(d){
+  const played=d&&d.teams&&d.teams.some(x=>x.coins||x.pos||x.laps||x.mv);
+  if(played&&d.view&&d.view!=='setup'){
+    S=d;
+    if(S.view==='result'||S.phase==='done'){finish();return}
+    S.phase='roll';S.view='game';show('game');renderGame();
+  }else{show('setup');renderSetup()}
+}
+try{window.claude?.hot?.snapshot?.(()=>S||{})}catch(e){}
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
